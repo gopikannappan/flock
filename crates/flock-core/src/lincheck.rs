@@ -1615,7 +1615,7 @@ fn prove_padded_inner<Ch: Challenger>(
     //    per-hash circuit walkers compute the same `comb_vec` directly from
     //    the constraint graph.
     let t = if trace {
-        Some(std::time::Instant::now())
+        Some(crate::ztime::Instant::now())
     } else {
         None
     };
@@ -1628,7 +1628,7 @@ fn prove_padded_inner<Ch: Challenger>(
         );
     }
     let t = if trace {
-        Some(std::time::Instant::now())
+        Some(crate::ztime::Instant::now())
     } else {
         None
     };
@@ -1653,7 +1653,7 @@ fn prove_padded_inner<Ch: Challenger>(
 
     // 3. Partial fold of z at the shared outer half (length-k F128 vector).
     let t = if trace {
-        Some(std::time::Instant::now())
+        Some(crate::ztime::Instant::now())
     } else {
         None
     };
@@ -1675,7 +1675,7 @@ fn prove_padded_inner<Ch: Challenger>(
         None
     };
     let t_sumcheck_start = if trace {
-        Some(std::time::Instant::now())
+        Some(crate::ztime::Instant::now())
     } else {
         None
     };
@@ -1827,7 +1827,7 @@ pub fn verify<Ch: Challenger>(
     // 2. Build α-batched comb_vec via the circuit's per-block fold (same call
     //    the prover made — sparse default delegates to the fused row-fold;
     //    per-hash impls walk the constraint graph directly).
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let eq_inner = build_quirky_eq_table(x_ab.z_skip, &x_ab.x_inner_rest, k_skip);
     if trace {
         eprintln!(
@@ -1835,7 +1835,7 @@ pub fn verify<Ch: Challenger>(
             fmt(t.elapsed().as_secs_f64())
         );
     }
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let mut comb_vec = circuit.fold_alpha_batched(alpha, &eq_inner);
     if trace {
         eprintln!(
@@ -1847,7 +1847,7 @@ pub fn verify<Ch: Challenger>(
     // 3. Replay the multilinear product-sumcheck (inner_rest_len rounds),
     //    folding comb_vec in lockstep so we end up with the "comb_partial"
     //    vector of length 2^k_skip. Parallel fold for the early (large) rounds.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     // Constant-wire pin (mirror of prove): β sampled after α, comb gains +β at
     // the constant column, and the initial target gains +β·1 — the honest
     // all-ones constant column folds to 1. See docs/const-wire-pin.md.
@@ -1899,7 +1899,7 @@ pub fn verify<Ch: Challenger>(
     // 7. Derive output claim value via φ8 Lagrange on z_partial at z_skip.
     //    Equals ẑ_φ8(z_skip, r_rest, x_outer) when z_partial is honest;
     //    PCS catches mismatches downstream.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let lambda = lagrange_weights_naive(k_skip, r_inner_skip);
     let w = inner_product(&lambda, &proof.z_partial);
     if trace {

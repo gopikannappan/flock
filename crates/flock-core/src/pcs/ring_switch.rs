@@ -2098,7 +2098,7 @@ pub fn prove<Ch: Challenger>(
 
     // Suffix is x_outer[1..] (length m-7); first coord becomes the 7th-bit factor.
     let suffix = &x_outer[1..];
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let suffix_tensor = build_eq_parallel(suffix);
     if trace {
         eprintln!(
@@ -2110,7 +2110,7 @@ pub fn prove<Ch: Challenger>(
     debug_assert_eq!(suffix_tensor.len(), l);
 
     // Compute and send s_hat_v.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let s_hat_v = fold_1b_rows_naive(packed_witness, &suffix_tensor);
     if trace {
         eprintln!(
@@ -2129,7 +2129,7 @@ pub fn prove<Ch: Challenger>(
     let sumcheck_claim = inner_product(&s_hat_u, &eq_r_dprime);
 
     // Compute transparent multilinear rs_eq_ind.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let rs_eq_ind = fold_b128_elems(&suffix_tensor, &eq_r_dprime);
     if trace {
         eprintln!(
@@ -2268,7 +2268,7 @@ pub fn prove_batched_padded_with_precomputed<Ch: Challenger>(
     //    `fold_1b_rows_split`). Tiny test sizes (len not divisible by 16) fall
     //    back to the materialized tensor + the legacy multi-fold.
     let use_split = l.is_multiple_of(16);
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let dense_splits: Vec<(Vec<F128>, Vec<F128>)> = if use_split {
         dense_suffixes
             .iter()
@@ -2311,7 +2311,7 @@ pub fn prove_batched_padded_with_precomputed<Ch: Challenger>(
     let sparse_needs_fold: Vec<usize> = (0..sparse_suffixes.len())
         .filter(|&s| !has_precomputed(sparse_to_orig[s]))
         .collect();
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let mut dense_s_hat_v: Vec<Vec<F128>> = vec![Vec::new(); dense_suffixes.len()];
     let mut sparse_s_hat_v: Vec<Vec<F128>> = vec![Vec::new(); sparse_suffixes.len()];
     // Fill precomputed slots first.
@@ -2379,7 +2379,7 @@ pub fn prove_batched_padded_with_precomputed<Ch: Challenger>(
     //    (b) Sample γ_rs after all observations (Schwartz-Zippel-sound).
     //    (c) Per claim: bake γ_k into eq_r_dprime, fold. Output rs_eq_ind
     //        already has γ_k baked in — pcs combine just adds.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
 
     struct ClaimWork {
         s_hat_v: Vec<F128>,
@@ -3325,7 +3325,7 @@ mod tests {
 
         let iters = 20;
         let bench = |f: &dyn Fn()| {
-            let t = std::time::Instant::now();
+            let t = crate::ztime::Instant::now();
             for _ in 0..iters {
                 f();
             }

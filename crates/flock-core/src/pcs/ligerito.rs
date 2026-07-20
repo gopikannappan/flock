@@ -2791,7 +2791,7 @@ pub fn recursive_prover<Ch: Challenger>(
     macro_rules! tlog {
         ($($arg:tt)*) => { if trace { eprintln!($($arg)*); } }
     }
-    let t_total = std::time::Instant::now();
+    let t_total = crate::ztime::Instant::now();
     let mut t_commits = std::time::Duration::ZERO;
     let t_induce = std::time::Duration::ZERO;
     let t_sumcheck = std::time::Duration::ZERO;
@@ -2818,7 +2818,7 @@ pub fn recursive_prover<Ch: Challenger>(
     let log_inv_rate_0 = config.log_inv_rates[0];
     let log_msg_cols_0 = log_n - initial_k;
     let ntt_0 = AdditiveNttF128::standard(log_msg_cols_0 + log_inv_rate_0);
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let wtns_0 = ligero_commit(poly, log_msg_cols_0, initial_k, log_inv_rate_0, &ntt_0);
     let t_l0 = t.elapsed();
     t_commits += t_l0;
@@ -2861,7 +2861,7 @@ pub fn recursive_prover_with_l0<Ch: Challenger>(
     macro_rules! tlog {
         ($($arg:tt)*) => { if trace { eprintln!($($arg)*); } }
     }
-    let t_total = std::time::Instant::now();
+    let t_total = crate::ztime::Instant::now();
     let t_commits = std::time::Duration::ZERO;
     let t_induce = std::time::Duration::ZERO;
     let t_sumcheck = std::time::Duration::ZERO;
@@ -3020,7 +3020,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     let mut t_intro_glue = std::time::Duration::ZERO;
     let mut t_ood = std::time::Duration::ZERO;
 
-    let t_total = std::time::Instant::now();
+    let t_total = crate::ztime::Instant::now();
 
     challenger.observe_label(b"flock-ligerito-basis-v0");
     challenger.observe_f128(target);
@@ -3051,7 +3051,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
         |lvl: usize| -> u32 { config.fold_grinding_bits.get(lvl).copied().unwrap_or(0) as u32 };
     let ood_count = |lvl: usize| -> usize { config.ood_samples.get(lvl).copied().unwrap_or(0) };
 
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let (mut sc_prover, start_msg) = match first_msg {
         Some(msg) => SumcheckProver::new_with_first_msg(packed_witness, b_initial, target, msg),
         None => SumcheckProver::new(packed_witness, b_initial, target),
@@ -3090,7 +3090,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     assert!(n1 >= log_num_interleaved_1);
     let log_msg_cols_1 = n1 - log_num_interleaved_1;
     let log_inv_rate_1 = config.log_inv_rates[1];
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let ntt_1 = AdditiveNttF128::standard(log_msg_cols_1 + log_inv_rate_1);
     let f1 = sc_prover.f().to_vec();
     let wtns_1 = ligero_commit(
@@ -3111,7 +3111,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     // sumcheck (introduce + glue). Binds the prover to a single codeword of
     // the interleaved list before any of L0's queries are drawn.
     {
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         for _ in 0..ood_count(1) {
             let z = challenger.sample_f128_vec(n1);
             // Build eq(z, ·) once and fuse the MLE eval `y = f̂1(z)` into the
@@ -3143,7 +3143,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     let num_queries_0 = config.queries[0];
     let queries_0 = sample_distinct_queries(challenger, l0_block_len, num_queries_0);
     let alpha_0 = challenger.sample_f128_vec(ceil_log2(num_queries_0));
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let opened_rows_0: Vec<Vec<F128>> = queries_0.iter().map(|&q| l0_row(q).to_vec()).collect();
     let merkle_proof_0 = merkle_multi_proof_for(l0_tree, l0_block_len, &queries_0);
     if trace {
@@ -3158,7 +3158,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     // sparse-prefix Fᵀ-NTT path wins; the dispatcher auto-selects it (deeper
     // levels stay dense).
     let sks_vks_n1 = eval_sk_at_vks(n1);
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let (basis_0_induced, enforced_sum_0) = induce_sumcheck_poly_auto(
         n1,
         log_inv_rate_0,
@@ -3173,7 +3173,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     }
 
     // Introduce + glue basis_0.
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let intro_msg_0 = sc_prover.introduce_new(basis_0_induced, enforced_sum_0);
     challenger.observe_f128(intro_msg_0.u_0);
     challenger.observe_f128(intro_msg_0.u_2);
@@ -3191,7 +3191,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
     for i in 0..r {
         let k_i = config.recursive_ks[i];
         let mut level_rs = Vec::with_capacity(k_i);
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         for j in 0..k_i {
             // These folds fold level i+1's commitment — fold-challenge
             // grinding guards its proximity-gap term. Tapered per round:
@@ -3221,7 +3221,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
             let num_queries_last = config.queries[i + 1];
             let queries_last =
                 sample_distinct_queries(challenger, wtns_prev.block_len, num_queries_last);
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             let opened_rows_last: Vec<Vec<F128>> = queries_last
                 .iter()
                 .map(|&q| wtns_prev.row(q).to_vec())
@@ -3288,7 +3288,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
         assert!(n_next >= log_num_interleaved_next);
         let log_msg_cols_next = n_next - log_num_interleaved_next;
         let log_inv_rate_next = config.log_inv_rates[i + 2];
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let ntt_next = AdditiveNttF128::standard(log_msg_cols_next + log_inv_rate_next);
         let f_evals = sc_prover.f().to_vec();
         let wtns_next = ligero_commit(
@@ -3307,7 +3307,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
 
         // OOD binding for the L_{i+2} commit (same as the L1 block above).
         {
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             for _ in 0..ood_count(i + 2) {
                 let z = challenger.sample_f128_vec(n_next);
                 let eq_z = build_eq_table(&z);
@@ -3330,7 +3330,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
         let num_queries_i = config.queries[i + 1];
         let queries_i = sample_distinct_queries(challenger, wtns_prev.block_len, num_queries_i);
         let alpha_i = challenger.sample_f128_vec(ceil_log2(num_queries_i));
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let opened_rows_i: Vec<Vec<F128>> = queries_i
             .iter()
             .map(|&q| wtns_prev.row(q).to_vec())
@@ -3346,7 +3346,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
         });
 
         let sks_vks_i = eval_sk_at_vks(n_next);
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let (basis_i_induced, enforced_sum_i) = induce_sumcheck_poly(
             n_next,
             &sks_vks_i,
@@ -3359,7 +3359,7 @@ fn recursive_prover_with_basis_impl<Ch: Challenger>(
             t_induce += _t.elapsed();
         }
 
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let intro_msg_i = sc_prover.introduce_new(basis_i_induced, enforced_sum_i);
         challenger.observe_f128(intro_msg_i.u_0);
         challenger.observe_f128(intro_msg_i.u_2);
@@ -3408,7 +3408,7 @@ where
     let mut t_enforced = std::time::Duration::ZERO;
     let mut t_residual = std::time::Duration::ZERO;
     let mut t_evalb = std::time::Duration::ZERO;
-    let t_start = std::time::Instant::now();
+    let t_start = crate::ztime::Instant::now();
 
     let initial_k = config.initial_k;
     let r = config.recursive_steps;
@@ -3534,13 +3534,13 @@ where
     nonce_idx += 1;
 
     let num_queries_0 = config.queries[0];
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let queries_0 = sample_distinct_queries(challenger, block_len_0, num_queries_0);
     if trace {
         t_sample_q += _t.elapsed();
     }
     let alpha_0 = challenger.sample_f128_vec(ceil_log2(num_queries_0));
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     if !verify_level_opens(
         &proof.initial_root,
         block_len_0,
@@ -3559,7 +3559,7 @@ where
     // residual evaluations are deferred to the final check (succinct path —
     // see `induce_sumcheck_evaluate_at_residual`).
     let n1 = log_n - initial_k;
-    let _t = std::time::Instant::now();
+    let _t = crate::ztime::Instant::now();
     let enforced_sum_0 = induce_sumcheck_enforced_sum(
         &proof.initial_proof.opened_rows,
         &r_lane_fold,
@@ -3672,7 +3672,7 @@ where
             let prev_block_len = 1usize << (prev_log_msg_cols + prev_log_inv_rate);
             let prev_num_interleaved = 1usize << prev_log_num_interleaved;
             let num_queries_last = config.queries[i + 1];
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             let queries_last =
                 sample_distinct_queries(challenger, prev_block_len, num_queries_last);
             // Basis-induction challenge for the LAST commitment. Sampled here —
@@ -3683,7 +3683,7 @@ where
             if trace {
                 t_sample_q += _t.elapsed();
             }
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             if !verify_level_opens(
                 &prev_root,
                 prev_block_len,
@@ -3732,7 +3732,7 @@ where
             let yr_len = yr.len();
             let yr_log_n = n_current;
 
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             let induced_residuals: Vec<Vec<F128>> = level_ctxs
                 .iter()
                 .map(|ctx| {
@@ -3781,7 +3781,7 @@ where
 
             // Batch-evaluate b at all yr positions in one call so the
             // caller can amortize prefix work (e.g. ring_switch tensor prefix).
-            let _te = std::time::Instant::now();
+            let _te = crate::ztime::Instant::now();
             let evb_vec = eval_b_residual(&ris, yr_log_n);
             if trace {
                 t_evalb += _te.elapsed();
@@ -3790,7 +3790,7 @@ where
                 return false;
             }
             let mut inner = F128::ZERO;
-            let _t = std::time::Instant::now();
+            let _t = crate::ztime::Instant::now();
             for y in 0..yr_len {
                 let mut combined_y = evb_vec[y];
                 for (k, residual) in induced_residuals.iter().enumerate() {
@@ -3880,7 +3880,7 @@ where
         let prev_block_len = 1usize << (prev_log_msg_cols + prev_log_inv_rate);
         let prev_num_interleaved = 1usize << prev_log_num_interleaved;
         let num_queries_i = config.queries[i + 1];
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let queries_i = sample_distinct_queries(challenger, prev_block_len, num_queries_i);
         if trace {
             t_sample_q += _t.elapsed();
@@ -3891,7 +3891,7 @@ where
         }
         let rp = &proof.recursive_proofs[recursive_proof_idx];
         recursive_proof_idx += 1;
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         if !verify_level_opens(
             &prev_root,
             prev_block_len,
@@ -3906,7 +3906,7 @@ where
             t_merkle += _t.elapsed();
         }
 
-        let _t = std::time::Instant::now();
+        let _t = crate::ztime::Instant::now();
         let enforced_sum_i =
             induce_sumcheck_enforced_sum(&rp.opened_rows, &level_rs, &queries_i, &alpha_i);
         if trace {
@@ -4380,7 +4380,7 @@ fn recursive_prover_inner<Ch: Challenger>(
     eval_point: &[F128],
     claimed_value: F128,
     challenger: &mut Ch,
-    t_total: std::time::Instant,
+    t_total: crate::ztime::Instant,
     mut t_commits: std::time::Duration,
     mut t_induce: std::time::Duration,
     mut t_sumcheck: std::time::Duration,
@@ -4414,7 +4414,7 @@ fn recursive_prover_inner<Ch: Challenger>(
     let log_msg_cols_1 = n1 - log_num_interleaved_1;
     let log_inv_rate_1 = config.log_inv_rates[1];
     let ntt_1 = AdditiveNttF128::standard(log_msg_cols_1 + log_inv_rate_1);
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let wtns_1 = ligero_commit(
         &f1,
         log_msg_cols_1,
@@ -4431,7 +4431,7 @@ fn recursive_prover_inner<Ch: Challenger>(
     let num_queries_0 = udr_queries(log_inv_rate_0);
     let queries_0 = sample_distinct_queries(challenger, wtns_0.block_len, num_queries_0);
     let alpha_0 = challenger.sample_f128_vec(ceil_log2(num_queries_0));
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let opened_rows_0: Vec<Vec<F128>> = queries_0.iter().map(|&q| wtns_0.row(q).to_vec()).collect();
     let merkle_proof_0 = merkle_multi_proof_for(&wtns_0.tree, wtns_0.block_len, &queries_0);
     t_opens += t.elapsed();
@@ -4442,7 +4442,7 @@ fn recursive_prover_inner<Ch: Challenger>(
 
     // ---- Induce basis from wtns_0 opens ----
     let sks_vks_n1 = eval_sk_at_vks(n1);
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let (basis_0_induced, enforced_sum_0) = induce_sumcheck_poly_auto(
         n1,
         log_inv_rate_0,
@@ -4456,7 +4456,7 @@ fn recursive_prover_inner<Ch: Challenger>(
 
     // ---- Start sumcheck: f¹ · eq(z[initial_k..], ·) = claimed_value ----
     let eq_z_residual = build_eq_table(&eval_point[initial_k..]);
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let (mut sc_prover, start_msg) = SumcheckProver::new(f1, eq_z_residual, claimed_value);
     t_sumcheck += t.elapsed();
     challenger.observe_f128(start_msg.u_0);
@@ -4477,7 +4477,7 @@ fn recursive_prover_inner<Ch: Challenger>(
     for i in 0..r {
         let k_i = config.recursive_ks[i];
         let mut level_rs = Vec::with_capacity(k_i);
-        let t = std::time::Instant::now();
+        let t = crate::ztime::Instant::now();
         for _ in 0..k_i {
             let ri = challenger.sample_f128();
             let msg = sc_prover.fold(ri);
@@ -4541,7 +4541,7 @@ fn recursive_prover_inner<Ch: Challenger>(
         let log_inv_rate_next = config.log_inv_rates[i + 2];
         let ntt_next = AdditiveNttF128::standard(log_msg_cols_next + log_inv_rate_next);
         let f_evals = sc_prover.f().to_vec();
-        let t = std::time::Instant::now();
+        let t = crate::ztime::Instant::now();
         let wtns_next = ligero_commit(
             &f_evals,
             log_msg_cols_next,
@@ -4560,7 +4560,7 @@ fn recursive_prover_inner<Ch: Challenger>(
         let num_queries_i = udr_queries(config.log_inv_rates[i + 1]);
         let queries_i = sample_distinct_queries(challenger, wtns_prev.block_len, num_queries_i);
         let alpha_i = challenger.sample_f128_vec(ceil_log2(num_queries_i));
-        let t = std::time::Instant::now();
+        let t = crate::ztime::Instant::now();
         let opened_rows_i: Vec<Vec<F128>> = queries_i
             .iter()
             .map(|&q| wtns_prev.row(q).to_vec())
@@ -5807,7 +5807,7 @@ mod tests {
         log_inv_rates: Vec<usize>,
     ) -> usize {
         use crate::challenger::Challenger;
-        use std::time::Instant;
+        use crate::ztime::Instant;
         assert_eq!(log_inv_rates.len(), recursive_ks.len() + 1);
 
         // dims sanity: n1 = 16; after k_0=4 → 12; after k_1=3 → 9 → yr = 512 elems.

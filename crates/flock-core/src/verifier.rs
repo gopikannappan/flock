@@ -35,16 +35,19 @@ fn verifier_pool() -> &'static rayon::ThreadPool {
     use std::sync::OnceLock;
     static POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
     POOL.get_or_init(|| {
-        rayon::ThreadPoolBuilder::new()
-            .num_threads(1)
-            // The whole verify body runs on this worker — including the deep
-            // recursive Ligerito verifier — so give it an ample stack. A rayon
-            // worker otherwise defaults to ~2 MiB (vs the 8 MiB main thread),
-            // which the recursion overflows.
+        let builder = rayon::ThreadPoolBuilder::new().num_threads(1);
+        // On the SP1 zkVM there are no OS threads to spawn, so a spawned worker
+        // fails to build. Use the current thread as the sole worker (zero spawns);
+        // the verify body then runs sequentially on it.
+        #[cfg(target_os = "zkvm")]
+        let builder = builder.use_current_thread();
+        // Natively, spawn a dedicated worker with an ample stack — the deep
+        // recursive Ligerito verifier overflows a default (~2 MiB) worker stack.
+        #[cfg(not(target_os = "zkvm"))]
+        let builder = builder
             .stack_size(64 * 1024 * 1024)
-            .thread_name(|_| "flock-verify".to_string())
-            .build()
-            .expect("build single-thread verifier pool")
+            .thread_name(|_| "flock-verify".to_string());
+        builder.build().expect("build single-thread verifier pool")
     })
 }
 
@@ -114,7 +117,13 @@ pub fn verify_claims_ligerito<Ch: Challenger>(
     pcs_params: &crate::pcs::PcsParams,
     challenger: &mut Ch,
 ) -> Result<(), pcs::VerifyError> {
-    // Verification is single-threaded; run the body on the dedicated 1-thread pool.
+    // Verification is single-threaded. On the zkVM there is no thread to spawn;
+    // rayon's global registry already falls back to a sequential current-thread
+    // pool, so run the body directly (a dedicated pool would collide for the
+    // current thread). Natively, run on the dedicated big-stack 1-thread pool.
+    #[cfg(target_os = "zkvm")]
+    return verify_claims_ligerito_inner(commitment, claims, pcs_open, pcs_params, challenger);
+    #[cfg(not(target_os = "zkvm"))]
     verifier_pool().install(move || {
         verify_claims_ligerito_inner(commitment, claims, pcs_open, pcs_params, challenger)
     })
@@ -169,7 +178,17 @@ pub fn verify_core<Ch: Challenger>(
     lincheck_circuit: &dyn lincheck::LincheckCircuit,
     challenger: &mut Ch,
 ) -> Result<(ZClaim, ZClaim), VerifyError> {
-    // Verification is single-threaded; run the body on the dedicated 1-thread pool.
+    // Single-threaded; on the zkVM run directly (see verify_claims_ligerito).
+    #[cfg(target_os = "zkvm")]
+    return verify_core_inner(
+        r1cs,
+        zerocheck_proof,
+        lincheck_proof,
+        commitment,
+        lincheck_circuit,
+        challenger,
+    );
+    #[cfg(not(target_os = "zkvm"))]
     verifier_pool().install(move || {
         verify_core_inner(
             r1cs,
@@ -201,7 +220,7 @@ fn verify_core_inner<Ch: Challenger>(
     };
 
     // ---- Bind FS transcript to the statement (mirrors prover::prove).
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     crate::proof::bind_statement(challenger, r1cs, commitment);
     if trace {
         eprintln!(
@@ -211,7 +230,7 @@ fn verify_core_inner<Ch: Challenger>(
     }
 
     // ---- Zerocheck.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let zc_claim =
         zerocheck::verify(r1cs.m, zerocheck_proof, challenger).map_err(VerifyError::Zerocheck)?;
     if trace {
@@ -226,7 +245,7 @@ fn verify_core_inner<Ch: Challenger>(
     let x_ab = r1cs.x_ab_from_mlv(zc_claim.z, &zc_claim.mlv_challenges);
 
     // ---- Lincheck. v_a, v_b come from the zerocheck's final â, b̂ evals.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let lc_claim = lincheck::verify(
         r1cs.m,
         r1cs.k_log,
@@ -271,7 +290,10 @@ pub fn verify_claims<Ch: Challenger>(
     pcs_open: &pcs::BatchOpeningProof,
     challenger: &mut Ch,
 ) -> Result<(), pcs::VerifyError> {
-    // Verification is single-threaded; run the body on the dedicated 1-thread pool.
+    // Single-threaded; on the zkVM run directly (see verify_claims_ligerito).
+    #[cfg(target_os = "zkvm")]
+    return verify_claims_inner(commitment, claims, pcs_open, challenger);
+    #[cfg(not(target_os = "zkvm"))]
     verifier_pool().install(move || verify_claims_inner(commitment, claims, pcs_open, challenger))
 }
 

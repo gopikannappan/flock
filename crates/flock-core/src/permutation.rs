@@ -507,14 +507,14 @@ pub fn prove<C: Challenger>(
 
     // Phase timing (set PERM_TRACE=1). `tp` returns ms since the last reset.
     let trace = std::env::var("PERM_TRACE").is_ok();
-    let mut t = std::time::Instant::now();
+    let mut t = crate::ztime::Instant::now();
     let mut tp = |label: &str| {
         if trace {
             eprintln!(
                 "  [perm-prove] {label:<14} {:8.3} ms",
                 t.elapsed().as_secs_f64() * 1e3
             );
-            t = std::time::Instant::now();
+            t = crate::ztime::Instant::now();
         }
     };
 

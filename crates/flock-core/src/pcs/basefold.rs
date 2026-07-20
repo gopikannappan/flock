@@ -423,7 +423,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
     // *_scratch in round 0 from borrowed `a_init`/`initial_codeword`, then
     // mem::swap promotes scratch → active for subsequent rounds). Skipping
     // the zero-init saves ~47 ms (≈320 MB streaming write) at m=29.
-    let t_alloc = std::time::Instant::now();
+    let t_alloc = crate::ztime::Instant::now();
     let mut a_active: Vec<F128> = crate::scratch::take_f128(a_init.len());
     let mut a_scratch: Vec<F128> = crate::scratch::take_f128(a_init.len());
     let mut a_len = a_init.len();
@@ -469,7 +469,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
     // When `precomputed_round0_prime` is Some, the caller (pcs combine) fused
     // this with the b_combined materialization upstream — skip the redundant
     // pass.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let (mut cur_u0, mut cur_u2) = if let Some((u_0, u_2)) = precomputed_round0_prime {
         (u_0, u_2)
     } else {
@@ -520,7 +520,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
         // that pair's contribution to round+1's (u_0, u_2) is accumulated in
         // the same pass. The final round (half == 1) has no next message, so
         // it folds the lone pair directly.
-        let t = std::time::Instant::now();
+        let t = crate::ztime::Instant::now();
         if half >= 2 {
             let (n0, n2) = a_scratch[..half]
                 .par_chunks_mut(2)
@@ -574,7 +574,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
             // deferring leaves the proof byte-identical.
             rb_challenges.push(r);
             if round + 1 == log_batch_size {
-                let t = std::time::Instant::now();
+                let t = crate::ztime::Instant::now();
                 cw_len =
                     row_batch_fold_all(initial_codeword, &mut codeword_scratch, &rb_challenges);
                 std::mem::swap(&mut codeword_active, &mut codeword_scratch);
@@ -585,7 +585,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
 
                 // Build T2 over the post-row-batch codeword and observe its root.
                 if !arities.is_empty() {
-                    let t = std::time::Instant::now();
+                    let t = crate::ztime::Instant::now();
                     let cw_bytes: &[u8] = unsafe {
                         core::slice::from_raw_parts(
                             codeword_active.as_ptr() as *const u8,
@@ -611,7 +611,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
                 &codeword_active[..cw_len]
             };
             debug_assert_eq!(current_lanes, 1);
-            let t = std::time::Instant::now();
+            let t = crate::ztime::Instant::now();
             let fri_round_idx = round - log_batch_size;
             let layer = k_code - fri_round_idx - 1;
             cw_len = fri_fold_codeword(cw_src, &mut codeword_scratch, ntt, layer, r);
@@ -626,7 +626,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
             if rounds_in_epoch == arities[current_epoch] {
                 let is_last_epoch = current_epoch + 1 == num_epochs;
                 if !is_last_epoch {
-                    let t = std::time::Instant::now();
+                    let t = crate::ztime::Instant::now();
                     let next_arity = arities[current_epoch + 1];
                     let leaf_f128 = 1usize << next_arity;
                     let n_leaves = cw_len / leaf_f128;
@@ -660,7 +660,7 @@ pub fn prove_with_precomputed_round0_prime<Ch: Challenger>(
     let final_codeword = codeword_active[..cw_len].to_vec();
 
     // --- Sample query positions and gather per-tree leaf indices.
-    let t_queries = std::time::Instant::now();
+    let t_queries = crate::ztime::Instant::now();
     let mut queries = Vec::with_capacity(n_queries);
     let initial_leaf_f128 = num_ntts;
 

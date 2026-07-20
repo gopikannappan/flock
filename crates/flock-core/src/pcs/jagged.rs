@@ -687,7 +687,7 @@ mod tests {
     #[test]
     #[ignore = "heavy benchmark; run explicitly with --release --ignored --nocapture"]
     fn runtime_m25() {
-        use std::time::Instant;
+        use crate::ztime::Instant;
 
         // Match the full-prover profile (P-core pool) for an apples-to-apples ratio.
         let _ = crate::init_perf_thread_pool();
@@ -892,7 +892,7 @@ mod tests {
     #[ignore = "diagnostic; run with --release --ignored --nocapture"]
     fn scaling_diag() {
         use rayon::prelude::*;
-        use std::time::{Duration, Instant};
+        use std::time::Duration; use crate::ztime::Instant;
         let _ = crate::init_perf_thread_pool();
         let m = 25usize;
         let len = 1usize << m;

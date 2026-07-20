@@ -261,7 +261,7 @@ pub(crate) fn replicate_message_fill(codeword: &mut [F128], msg: &[F128]) {
 /// NTT (RS-encode every lane) then the initial Merkle tree over codeword rows.
 fn finalize_commit(mut codeword: Vec<F128>, params: &PcsParams) -> (Commitment, ProverData) {
     let timing = std::env::var_os("FLOCK_COMMIT_TIMING").is_some();
-    let t_ntt = std::time::Instant::now();
+    let t_ntt = crate::ztime::Instant::now();
     // ---- Interleaved forward additive NTT: 2^log_batch_size independent
     // sub-NTTs with shared twiddles. Each sub-NTT operates on its lane of the
     // SoA buffer. The first `log_inv_rate` layers were pre-applied by the
@@ -278,7 +278,7 @@ fn finalize_commit(mut codeword: Vec<F128>, params: &PcsParams) -> (Commitment, 
             t_ntt.elapsed().as_secs_f64() * 1e3
         );
     }
-    let t_merkle = std::time::Instant::now();
+    let t_merkle = crate::ztime::Instant::now();
 
     // ---- Merkle commitment: one leaf per codeword position = num_ntts F128.
     // Zero-copy: cast the codeword Vec<F128> directly to &[u8]. F128 is

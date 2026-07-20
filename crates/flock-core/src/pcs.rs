@@ -282,7 +282,7 @@ pub fn open_batch_mixed_with_precomputed_s_hat_v<Ch: Challenger>(
     challenger: &mut Ch,
 ) -> BatchOpeningProof {
     let trace = std::env::var("PCS_TRACE").is_ok();
-    let t_total = std::time::Instant::now();
+    let t_total = crate::ztime::Instant::now();
 
     let combined = compute_combined_basis_and_target(
         packed_witness,
@@ -295,7 +295,7 @@ pub fn open_batch_mixed_with_precomputed_s_hat_v<Ch: Challenger>(
     );
 
     // BaseFold + FRI on the combined claim.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let ntt = crate::ntt::AdditiveNttF128::standard(commitment.params.k_code());
     if trace {
         eprintln!(
@@ -303,7 +303,7 @@ pub fn open_batch_mixed_with_precomputed_s_hat_v<Ch: Challenger>(
             t.elapsed().as_secs_f64() * 1e3
         );
     }
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let bf_proof = basefold::prove_with_precomputed_round0_prime(
         packed_witness,
         combined.b_combined,
@@ -354,7 +354,7 @@ pub fn open_batch_mixed_ligerito_with_precomputed_s_hat_v<Ch: Challenger>(
     challenger: &mut Ch,
 ) -> BatchOpeningProofLigerito {
     let trace = std::env::var("PCS_TRACE").is_ok();
-    let t_total = std::time::Instant::now();
+    let t_total = crate::ztime::Instant::now();
 
     assert_eq!(
         lig_config.initial_k, commitment.params.log_batch_size,
@@ -377,7 +377,7 @@ pub fn open_batch_mixed_ligerito_with_precomputed_s_hat_v<Ch: Challenger>(
         trace,
     );
 
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let ligerito_proof = ligerito::recursive_prover_with_basis_precomputed_round0(
         lig_config,
         packed_witness,
@@ -441,7 +441,7 @@ fn compute_combined_basis_and_target<Ch: Challenger>(
     challenger.observe_label(b"flock-pcs-open-batch-v0");
 
     // 1. Ring-switching for all x_outers.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let (rs_results, gammas_rs): (
         Vec<(RingSwitchProof, ring_switch::RingSwitchBatchOutput)>,
         Vec<F128>,
@@ -471,7 +471,7 @@ fn compute_combined_basis_and_target<Ch: Challenger>(
     }
     let gammas_pd: Vec<F128> = (0..n_pd).map(|_| challenger.sample_f128()).collect();
 
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     use rayon::prelude::*;
 
     let l = if let Some((_, out)) = rs_results.first() {
@@ -853,7 +853,7 @@ pub fn verify_opening_batch_mixed<Ch: Challenger>(
     //    rs_eq_ind alloc). After all RS claims are observed, sample γ_rs —
     //    matches the prover's `prove_batched_padded_with_precomputed` which
     //    samples γ_rs at the same transcript point and bakes it into the fold.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let mut rs_outputs = Vec::with_capacity(n_rs);
     for i in 0..n_rs {
         let out = ring_switch::verify_succinct(
@@ -893,7 +893,7 @@ pub fn verify_opening_batch_mixed<Ch: Challenger>(
     }
 
     // 5. BaseFold verify against combined target.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let ntt = crate::ntt::AdditiveNttF128::standard(commitment.params.k_code());
     if trace {
         eprintln!(
@@ -901,7 +901,7 @@ pub fn verify_opening_batch_mixed<Ch: Challenger>(
             fmt(t.elapsed().as_secs_f64())
         );
     }
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let challenges = basefold::verify(
         target_combined,
         &proof.basefold,
@@ -922,7 +922,7 @@ pub fn verify_opening_batch_mixed<Ch: Challenger>(
     // 6. `final_b` must equal Σ_rs γ_rs · MLE(rs_eq_ind, challenges) + Σ_pd γ_pd ·
     //    eq_eval(point, challenges). Ring-switched uses the DP24 succinct
     //    recurrence; packed-direct uses the standard multilinear eq evaluation.
-    let t = std::time::Instant::now();
+    let t = crate::ztime::Instant::now();
     let mut expected_final_b = F128::ZERO;
     for (out, (g, x_outer)) in rs_outputs.iter().zip(gammas_rs.iter().zip(x_outers.iter())) {
         expected_final_b +=
